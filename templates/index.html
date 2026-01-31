@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI LaTeX Report Generator</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+
+  <style>
+    body { background: #f6f7fb; }
+    .page-wrap { max-width: 1150px; }
+    .soft-shadow { box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+    .brand-logo { width: 78px; height: 78px; object-fit: contain; }
+    .hint { font-size: .92rem; color: #6c757d; }
+    .section-title { font-weight: 800; letter-spacing: .2px; }
+    textarea { resize: vertical; }
+    .chip { font-size: .82rem; padding: .35rem .6rem; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+    .chapter-card { border: 1px solid #e9ecef; border-radius: 14px; background: #fff; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .btn-icon { display:inline-flex; gap:.4rem; align-items:center; }
+    .small-muted { font-size:.85rem; color:#6c757d; }
+    .sticky-actions { position: sticky; bottom: 12px; z-index: 20; }
+    .divider { height:1px; background:#eef0f3; }
+  </style>
+</head>
+
+<body>
+<div class="container py-4 page-wrap">
+
+  <!-- Header -->
+  <div class="card soft-shadow border-0 mb-4">
+    <div class="card-body d-flex align-items-center gap-3 p-4">
+      <div class="bg-white rounded-circle d-flex align-items-center justify-content-center"
+           style="width:92px;height:92px;">
+        <img class="brand-logo"
+             src="{{ url_for('static', filename='images/ensa_logo.png') }}"
+             alt="Logo">
+      </div>
+
+      <div class="flex-grow-1">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <h2 class="mb-0">AI LaTeX Report Generator</h2>
+          <span class="chip">FREE AI (Ollama)</span>
+          <span class="chip">PDF like Overleaf</span>
+        </div>
+        <div class="hint mt-1">
+          Write a description → AI creates chapters/sections → edit → generate a professional PDF.
+        </div>
+        <div class="small-muted mt-1">
+          Requirements: <span class="mono">pdflatex</span> installed (MiKTeX) + Ollama running on <span class="mono">localhost:11434</span>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="card soft-shadow border-0">
+    <div class="card-body p-4">
+
+      <form id="reportForm" method="POST">
+        <input type="hidden" name="structure_json" id="structure_json" value="">
+
+        <!-- Tabs -->
+        <ul class="nav nav-pills mb-3" id="tabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-cover" data-bs-toggle="pill" data-bs-target="#pane-cover" type="button" role="tab">
+              1) Cover
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-ai" data-bs-toggle="pill" data-bs-target="#pane-ai" type="button" role="tab">
+              2) AI Draft
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-structure" data-bs-toggle="pill" data-bs-target="#pane-structure" type="button" role="tab">
+              3) Structure
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- COVER -->
+          <div class="tab-pane fade show active" id="pane-cover" role="tabpanel">
+            <h5 class="section-title mb-3">Cover</h5>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">School</label>
+                <input class="form-control" name="school" placeholder="ex: ENSA Oujda" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Academic Year</label>
+                <input class="form-control" name="year" placeholder="ex: 2025-2026" required>
+              </div>
+
+              <div class="col-md-12">
+                <label class="form-label">Report Title</label>
+                <input class="form-control" name="title" placeholder="ex: Plateforme intelligente de génération de rapports LaTeX" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Author</label>
+                <input class="form-control" name="author" placeholder="Full name" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Document Type</label>
+                <select class="form-select" name="doc_type" id="doc_type">
+                  <option value="PFE">PFE</option>
+                  <option value="PFA">PFA</option>
+                  <option value="Stage">Stage</option>
+                  <option value="Mémoire">Mémoire</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="hint mt-3">
+              Next: go to <b>AI Draft</b> tab to generate a full structure automatically.
+            </div>
+
+            <div class="d-flex justify-content-end mt-3">
+              <button type="button" class="btn btn-primary btn-icon" onclick="goTab('tab-ai')">
+                Next → AI Draft
+              </button>
+            </div>
+          </div>
+
+          <!-- AI -->
+          <div class="tab-pane fade" id="pane-ai" role="tabpanel">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+              <div>
+                <h5 class="section-title mb-1">AI Draft (Prompt)</h5>
+                <div class="hint">
+                  Describe your report freely. AI will produce chapters + sections with starter content.
+                </div>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-icon" onclick="loadExample()">
+                  Load example
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-icon" onclick="aiGenerate()">
+                  Generate with AI
+                </button>
+              </div>
+            </div>
+
+            <textarea id="ai_description" class="form-control mt-3" rows="8"
+              placeholder="Example: I want a PFE report about a web platform that generates LaTeX reports from user descriptions. Include introduction, context of the internship/company, requirements, design, implementation, tests, results, and conclusion."></textarea>
+
+            <div id="ai_status" class="mt-2 small-muted"></div>
+
+            <div class="divider my-4"></div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="hint">
+                After AI generation, go to <b>Structure</b> tab to edit everything.
+              </div>
+              <button type="button" class="btn btn-primary btn-icon" onclick="goTab('tab-structure')">
+                Next → Structure
+              </button>
+            </div>
+          </div>
+
+          <!-- STRUCTURE -->
+          <div class="tab-pane fade" id="pane-structure" role="tabpanel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <h5 class="section-title mb-1">Report Structure</h5>
+                <div class="hint">Add/remove chapters and sections. This can generate 10 pages or 94+ pages.</div>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary btn-icon" onclick="addChapter()">
+                  + Add Chapter
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-icon" onclick="resetBuilder()">
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div id="chaptersContainer" class="d-grid gap-3 mt-3"></div>
+
+            <!-- Sticky generate button -->
+            <div class="sticky-actions mt-4">
+              <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-success btn-lg px-4">
+                  Generate PDF
+                </button>
+              </div>
+              <div class="hint mt-2 text-end">
+                Logo for LaTeX must be at: <span class="mono">latex_template/images/ensa_logo.png</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  // structure: [{title:"...", sections:[{title:"...", content:"..."}]}]
+  let structure = [];
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function goTab(tabButtonId) {
+    const btn = document.getElementById(tabButtonId);
+    const tab = new bootstrap.Tab(btn);
+    tab.show();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetBuilder() {
+    structure = [];
+    render();
+  }
+
+  function addChapter() {
+    structure.push({ title: "New Chapter", sections: [] });
+    render();
+  }
+
+  function removeChapter(chIndex) {
+    structure.splice(chIndex, 1);
+    render();
+  }
+
+  function addSection(chIndex) {
+    structure[chIndex].sections.push({ title: "New Section", content: "" });
+    render();
+  }
+
+  function removeSection(chIndex, sIndex) {
+    structure[chIndex].sections.splice(sIndex, 1);
+    render();
+  }
+
+  function updateChapterTitle(chIndex, value) {
+    structure[chIndex].title = value;
+  }
+
+  function updateSectionTitle(chIndex, sIndex, value) {
+    structure[chIndex].sections[sIndex].title = value;
+  }
+
+  function updateSectionContent(chIndex, sIndex, value) {
+    structure[chIndex].sections[sIndex].content = value;
+  }
+
+  function render() {
+    const container = document.getElementById("chaptersContainer");
+    container.innerHTML = "";
+
+    if (structure.length === 0) {
+      container.innerHTML = `
+        <div class="alert alert-light border">
+          No chapters yet. Use <b>AI Draft</b> tab to generate, or click <b>Add Chapter</b>.
+        </div>`;
+      return;
+    }
+
+    structure.forEach((ch, chIndex) => {
+      const chapterEl = document.createElement("div");
+      chapterEl.className = "chapter-card p-3";
+
+      const sectionsHtml = (ch.sections || []).map((s, sIndex) => `
+        <div class="border rounded-3 p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="fw-bold">Section</div>
+            <button type="button" class="btn btn-sm btn-outline-danger"
+              onclick="removeSection(${chIndex}, ${sIndex})">Remove section</button>
+          </div>
+
+          <label class="form-label">Section title</label>
+          <input class="form-control mb-2"
+            value="${escapeHtml(s.title)}"
+            oninput="updateSectionTitle(${chIndex}, ${sIndex}, this.value)">
+
+          <label class="form-label">Content</label>
+          <textarea class="form-control" rows="7"
+            oninput="updateSectionContent(${chIndex}, ${sIndex}, this.value)">${escapeHtml(s.content)}</textarea>
+
+          <div class="hint mt-2">
+            Tip: Write plain text. You can add lots of content to get 94+ pages.
+          </div>
+        </div>
+      `).join("");
+
+      chapterEl.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="fw-bold">Chapter</div>
+          <button type="button" class="btn btn-sm btn-outline-danger"
+            onclick="removeChapter(${chIndex})">Remove chapter</button>
+        </div>
+
+        <label class="form-label">Chapter title</label>
+        <input class="form-control mb-3"
+          value="${escapeHtml(ch.title)}"
+          oninput="updateChapterTitle(${chIndex}, this.value)">
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="fw-semibold">Sections</div>
+          <button type="button" class="btn btn-sm btn-outline-primary"
+            onclick="addSection(${chIndex})">+ Add Section</button>
+        </div>
+
+        ${sectionsHtml || `<div class="hint">No sections yet. Click “Add Section”.</div>`}
+      `;
+
+      container.appendChild(chapterEl);
+    });
+  }
+
+  function loadExample() {
+    document.getElementById("ai_description").value =
+`I want a PFE report about a web platform that generates professional LaTeX reports (PFE/PFA/stage) from user descriptions.
+The report should include: introduction, project context, requirements, design/architecture, implementation, tests and validation, results, and conclusion with perspectives.
+Also mention prompt engineering approach: description -> JSON structure -> LaTeX generation -> PDF.`;
+  }
+
+  async function aiGenerate() {
+    const status = document.getElementById("ai_status");
+    const description = document.getElementById("ai_description").value.trim();
+    const docType = document.getElementById("doc_type").value;
+
+    if (!description) {
+      status.textContent = "Please write a description first.";
+      return;
+    }
+
+    status.textContent = "Generating with AI… (Ollama local)";
+    status.className = "mt-2 small-muted";
+
+    try {
+      const res = await fetch("/api/generate-structure", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: description, doc_type: docType })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        status.textContent = "Error: " + (data.error || "Unknown error");
+        status.className = "mt-2 text-danger small";
+        return;
+      }
+
+      structure = data.structure || [];
+      render();
+      status.textContent = "Done! Structure generated. Go to the Structure tab to edit.";
+      status.className = "mt-2 text-success small";
+
+      goTab("tab-structure");
+
+    } catch (e) {
+      status.textContent = "Server error: " + e.toString();
+      status.className = "mt-2 text-danger small";
+    }
+  }
+
+  document.getElementById("reportForm").addEventListener("submit", function () {
+    document.getElementById("structure_json").value = JSON.stringify(structure);
+  });
+
+  // Start empty
+  render();
+</script>
+</body>
+</html>

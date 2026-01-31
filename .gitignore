@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Output files
+output/
+*.log
+*.aux
+*.toc
+*.out
+*.pdf
+
+# OS
+.DS_Store
+Thumbs.db

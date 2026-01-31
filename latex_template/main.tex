@@ -1,0 +1,79 @@
+\documentclass[12pt,a4paper]{report}
+
+% ================= PACKAGES =================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{hyperref}
+
+% ================= LAYOUT =================
+\geometry{
+  left=4.5cm,
+  right=2cm,
+  top=3cm,
+  bottom=3cm
+}
+
+\onehalfspacing
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=black
+}
+
+% ================= TOC STYLE =================
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftsecfont}{}
+\renewcommand{\cftchappagefont}{\bfseries}
+
+% ================= DOCUMENT =================
+\begin{document}
+
+% ================= COVER =================
+\begin{titlepage}
+\begin{center}
+
+\vspace*{1cm}
+
+\includegraphics[width=4cm]{images/ensa_logo.png}
+
+\vspace{1cm}
+
+{\Large \textbf{Université Mohammed Premier}}\\
+\vspace{0.3cm}
+{\Large \textbf{École Nationale des Sciences Appliquées d’Oujda}}\\
+
+\vspace{1.8cm}
+
+{\Huge \textbf{ {{ title }} }}\\
+
+\vspace{1cm}
+
+{\Large {{ doc_type }}}
+
+\vspace{2cm}
+
+\begin{flushleft}
+\textbf{Réalisé par :} {{ author }}\\[0.3cm]
+\textbf{Établissement :} {{ school }}\\[0.3cm]
+\textbf{Année universitaire :} {{ year }}
+\end{flushleft}
+
+\vfill
+
+\end{center}
+\end{titlepage}
+
+% ================= TOC =================
+\tableofcontents
+\newpage
+
+% ================= CONTENT =================
+{{ dynamic_chapters }}
+
+\end{document}
